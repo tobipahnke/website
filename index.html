@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Digitale Visitenkarte</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='0.9em' font-size='80'></text></svg>" />
+  </head>
+  <body class="bg-gradient-to-br from-white to-slate-100 dark:from-slate-900 dark:to-slate-950 min-h-screen">
+    <div id="root"></div>
+
+    <script type="text/babel">
+      const { useEffect, useMemo, useState } = React;
+      const PROFILE = {
+        name: "Tobias Pahnke",
+        role: "IT Security Engineer and Cyber Security Student",
+        about:
+          "Hi There! I'm Tobias, 26 years old. Currently i'm interested in network security, red teaming and bug bounty. If you want to get in touch with me see the links below.",
+        email: "tp@tobiaspahnke.de",
+        location: "Germany",
+        website: "tobiaspahnke.de",
+        github: "https://github.com/tobipahnke",
+        linkedin: "https://de.linkedin.com/in/tobias-pahnke-513b501a1",
+        avatar: "https://avatars.githubusercontent.com/u/9919?s=200&v=4",
+        blog: "blog.tobiaspahnke.de"
+      };
+
+      function makeVCard(p = PROFILE) {
+        const lines = [
+          "BEGIN:VCARD",
+          "VERSION:3.0",
+          `N:${p.name.split(" ").slice(1).join(" ")};${p.name.split(" ")[0]};;;`,
+          `FN:${p.name}`,
+          `TITLE:${p.role}`,
+          p.phone ? `TEL;TYPE=CELL:${p.phone}` : "",
+          p.email ? `EMAIL;TYPE=INTERNET:${p.email}` : "",
+          p.website ? `URL:${p.website}` : "",
+          p.blog ? `URL:${p.website}` : "",
+          p.location ? `ADR;TYPE=HOME:;;${p.location};;;;` : "",
+          "END:VCARD",
+        ].filter(Boolean);
+        return lines.join("\n");
+      }
+
+      function BusinessCard() {
+        const [copied, setCopied] = useState(false);
+        const [theme, setTheme] = useState("system");
+
+        useEffect(() => {
+          const saved = localStorage.getItem("theme") || "system";
+          setTheme(saved);
+        }, []);
+
+        useEffect(() => {
+          const root = document.documentElement;
+          const preferDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+          const isDark = theme === "dark" || (theme === "system" && preferDark);
+          root.classList.toggle("dark", isDark);
+          localStorage.setItem("theme", theme);
+        }, [theme]);
+
+        const vcardBlob = useMemo(() => new Blob([makeVCard()], { type: "text/vcard" }), []);
+        const vcardUrl = useMemo(() => URL.createObjectURL(vcardBlob), [vcardBlob]);
+
+        const copyEmail = async () => {
+          try {
+            await navigator.clipboard.writeText(PROFILE.email);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 1400);
+          } catch (e) {
+            console.error(e);
+          }
+        };
+
+        return (
+          <main className="text-slate-800 dark:text-slate-100 transition-colors">
+            <div className="mx-auto max-w-lg p-6">
+              <section className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 backdrop-blur shadow-xl p-6 sm:p-8">
+                <div className="flex items-center gap-5">
+                  <img src={PROFILE.avatar} alt="Avatar" className="size-20 sm:size-24 rounded-2xl object-cover" />
+                  <div>
+                    <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">{PROFILE.name}</h1>
+                    <p className="text-slate-600 dark:text-slate-300">{PROFILE.role}</p>
+                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{PROFILE.location}</p>
+                  </div>
+                </div>
+                <p className="mt-6 leading-relaxed text-slate-700 dark:text-slate-200">{PROFILE.about}</p>
+
+                <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <a href={PROFILE.github} target="_blank" rel="noopener noreferrer" className="border rounded-2xl px-4 py-3 text-center hover:shadow-sm">GitHub</a>
+                  <a href={PROFILE.linkedin} target="_blank" rel="noopener noreferrer" className="border rounded-2xl px-4 py-3 text-center hover:shadow-sm">LinkedIn</a>
+                  <a href={`mailto:${PROFILE.email}`}target="_blank" rel="noopener noreferrer" className="border rounded-2xl px-4 py-3 text-center hover:shadow-sm sm:col-span-2">{PROFILE.email}</a>
+                  <a href={`https:${PROFILE.website}    `} target="_blank" rel="noopener noreferrer" className="border rounded-2xl px-4 py-3 text-center hover:shadow-sm sm:col-span-2">{PROFILE.website}</a>
+                  <a href={`https:${PROFILE.blog}    `} target="_blank" rel="noopener noreferrer" className="border rounded-2xl px-4 py-3 text-center hover:shadow-sm sm:col-span-2">{PROFILE.blog}</a>
+                  <a href={vcardUrl} download={`${PROFILE.name.replace(/\s+/g, "_")}.vcf`} className="border rounded-2xl px-4 py-3 text-center hover:shadow-sm sm:col-span-2">Visitenkarte speichern</a>
+                </div>
+              </section>
+              <footer className="text-center text-xs text-slate-500 dark:text-slate-400 mt-6">
+                © {new Date().getFullYear()} {PROFILE.name}
+              </footer>
+            </div>
+          </main>
+        );
+      }
+
+      ReactDOM.createRoot(document.getElementById("root")).render(<BusinessCard />);
+    </script>
+  </body>
+</html>
